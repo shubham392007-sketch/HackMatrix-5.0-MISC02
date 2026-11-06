@@ -67,6 +67,7 @@ export default function CandidatePassportReviewPage() {
   const [msgSentNotice, setMsgSentNotice] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const loadCandidateData = async () => {
     if (!invitationId) return;
@@ -209,7 +210,7 @@ export default function CandidatePassportReviewPage() {
 
 
   const handleDownloadPdf = async () => {
-    const token = data?.invitation?.share_link?.token || data?.passport?.shareId || composedProjection?.shareId;
+    const token = data?.invitation?.share_link?.token || data?.passport?.shareId || effectiveProjection?.shareId;
     if (!token) {
       alert("No active share token available for this candidate export.");
       return;

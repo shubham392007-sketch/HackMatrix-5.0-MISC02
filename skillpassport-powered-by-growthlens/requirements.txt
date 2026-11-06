@@ -25,6 +25,8 @@ supabase>=2.7.0,<3.0.0
 
 # Document Ingestion, Parsing & OCR
 pymupdf>=1.24.0,<2.0.0       # PDF text and metadata extraction (fitz)
+reportlab>=4.2.0,<6.0.0      # Production evidence-linked vector PDF generation
+pypdf>=4.0.0,<6.0.0          # PDF structure validation & parsing
 python-docx>=1.1.0,<2.0.0    # DOCX resume and review parsing
 python-pptx>=0.6.23,<1.0.0   # PPTX presentation extraction
 trafilatura>=1.12.0,<2.0.0   # Web crawling and content distillation

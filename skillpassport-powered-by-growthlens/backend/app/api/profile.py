@@ -110,10 +110,19 @@ def get_my_profile(
         profile = db.query(UserProfile).filter(UserProfile.id == user_uuid).first()
 
         if not profile:
-            # Bootstrap user profile from auth identity
-            display_name = current_user.metadata.get("full_name") or current_user.metadata.get("display_name")
+            # Bootstrap user profile from auth identity (supporting OAuth metadata from Google & GitHub)
+            display_name = (
+                current_user.metadata.get("full_name")
+                or current_user.metadata.get("name")
+                or current_user.metadata.get("display_name")
+                or current_user.metadata.get("user_name")
+            )
             if not display_name and current_user.email:
                 display_name = current_user.email.split("@")[0].replace(".", " ").title()
+
+            github_url = current_user.metadata.get("github_url")
+            if not github_url and current_user.metadata.get("user_name"):
+                github_url = f"https://github.com/{current_user.metadata.get('user_name')}"
 
             profile = UserProfile(
                 id=user_uuid,
@@ -132,7 +141,7 @@ def get_my_profile(
                 professional_summary=current_user.metadata.get("professional_summary"),
                 portfolio_url=current_user.metadata.get("portfolio_url"),
                 linkedin_url=current_user.metadata.get("linkedin_url"),
-                github_url=current_user.metadata.get("github_url"),
+                github_url=github_url,
                 privacy_preferences=current_user.metadata.get("privacy_preferences"),
                 app_settings=current_user.metadata.get("app_settings"),
                 onboarding_status="not_started",

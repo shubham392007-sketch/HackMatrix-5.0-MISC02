@@ -108,7 +108,10 @@ export async function GET(request: Request) {
 
       if (profileResp.ok) {
         const profile = await profileResp.json();
-        if (profile.onboarding_status === "completed") {
+        const role = (profile.current_role || session.user.user_metadata?.role || "").toLowerCase();
+        if (role === "manager" || role === "recruiter") {
+          finalDestination = "/recruiter/dashboard";
+        } else if (profile.onboarding_status === "completed") {
           // User already completed onboarding - do not force back into the wizard
           finalDestination = safeNext === "/app/onboarding" ? "/app/evidence" : safeNext;
         } else {
@@ -121,7 +124,20 @@ export async function GET(request: Request) {
     console.warn("Could not inspect user profile onboarding status in auth callback:", e);
   }
 
-  // 6. Direct user through the verified success confirmation page before entering the wizard
+  // 6. Direct user to destination:
+  // For OAuth users (GitHub / Google), redirect directly to destination without 3s email-verify pause.
+  const isOAuth = Boolean(
+    user.app_metadata?.provider && user.app_metadata.provider !== "email"
+  );
+
+  if (isOAuth) {
+    const targetUrl = finalDestination.startsWith("http")
+      ? finalDestination
+      : `${origin}${finalDestination.startsWith("/") ? finalDestination : "/" + finalDestination}`;
+    return NextResponse.redirect(targetUrl);
+  }
+
+  // For email confirmation links, show verified success confirmation
   return NextResponse.redirect(
     `${origin}/auth/verify-email?status=success&next=${encodeURIComponent(finalDestination)}`
   );

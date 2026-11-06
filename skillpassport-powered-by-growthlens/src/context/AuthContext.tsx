@@ -43,6 +43,11 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isEmailVerified: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithOAuth: (
+    provider: "github" | "google",
+    redirectTo?: string,
+    role?: string
+  ) => Promise<{ error: Error | null; data?: any }>;
   signUp: (
     email: string,
     password: string,
@@ -274,6 +279,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  const signInWithOAuth = async (
+    provider: "github" | "google",
+    redirectTo?: string,
+    role?: string
+  ) => {
+    try {
+      const callbackOrigin = typeof window !== "undefined" ? window.location.origin : "";
+      const finalNext = redirectTo || "/app/evidence";
+      const callbackUrl = `${callbackOrigin}/auth/callback?next=${encodeURIComponent(finalNext)}`;
+
+      if (typeof window !== "undefined" && role) {
+        sessionStorage.setItem("sp_active_role", role);
+      }
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: callbackUrl,
+          queryParams:
+            provider === "google"
+              ? {
+                  access_type: "offline",
+                  prompt: "consent",
+                }
+              : undefined,
+        },
+      });
+
+      if (error) {
+        return { error };
+      }
+      return { error: null, data };
+    } catch (err: any) {
+      return { error: err };
+    }
+  };
 
   const signIn = async (email: string, password: string) => {
     try {
@@ -551,6 +593,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: !!user && !!session,
         isEmailVerified,
         signIn,
+        signInWithOAuth,
         signUp,
         resendVerificationEmail,
         signOut,

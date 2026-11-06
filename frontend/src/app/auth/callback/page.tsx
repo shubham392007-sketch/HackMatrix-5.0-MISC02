@@ -96,9 +96,14 @@ function CallbackContent() {
           }
         }
 
+        const rawNext = searchParams.get('next');
+        const nextTarget = rawNext ? decodeURIComponent(rawNext) : null;
+
         // Redirect after short confirmation feedback
         setTimeout(() => {
-          if (role === 'MANAGER') {
+          if (nextTarget) {
+            router.replace(nextTarget);
+          } else if (role === 'MANAGER') {
             router.replace('/manager/dashboard');
           } else if (!onboardingCompleted) {
             router.replace('/onboarding?confirmed=true');

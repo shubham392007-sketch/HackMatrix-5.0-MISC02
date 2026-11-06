@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import LoadingAnimation from "@/components/ui/LoadingAnimation";
 import { sanitizeRedirectUrl } from "@/lib/urlUtils";
+import OAuthButtons from "@/components/auth/OAuthButtons";
 
 function LoginForm() {
   const router = useRouter();
@@ -330,6 +331,14 @@ function LoginForm() {
             </button>
           </div>
         </form>
+
+        {/* Supabase GitHub & Google OAuth Authentication */}
+        <OAuthButtons
+          redirectTarget={redirectTarget}
+          onError={(msg) => setErrorMessage(msg)}
+          mode="signin"
+          disabled={loading}
+        />
       </div>
 
       {/* Footer Secondary Registration Link */}

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 120" width="100%" height="100%">
+  <defs>
+    <style>
+      .logo-text-bold {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 38px;
+        font-weight: 800;
+        fill: #1C1C1C;
+        letter-spacing: -1px;
+      }
+      .logo-text-light {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 38px;
+        font-weight: 400;
+        fill: #1C1C1C;
+        letter-spacing: -1px;
+      }
+    </style>
+  </defs>
+
+  <!-- ================= PURE GEOMETRIC EMBLEM ================= -->
+  <!-- Dimensions: 80x80 bounding box centered vertically -->
+  <g transform="translate(24, 20)">
+    <!-- Base Passport Leaf / Verification Base (Dark Ink) -->
+    <path d="M 12 16 C 12 11.58, 15.58 8, 20 8 L 44 8 C 57.25 8, 68 18.75, 68 32 C 68 45.25, 57.25 56, 44 56 L 26 56 L 26 72 C 26 76.42, 22.42 80, 18 80 C 13.58 80, 10 76.42, 10 72 L 10 20 C 10 17.79, 10.89 15.79, 12.34 14.34 Z"
+          fill="#1C1C1C" />
+
+    <!-- Overlapping Dynamic 'S' Trajectory Wave in Electric Lime (#DFE968) -->
+    <path d="M 28 26 C 28 22.68, 30.68 20, 34 20 L 44 20 C 50.63 20, 56 25.37, 56 32 C 56 38.63, 50.63 44, 44 44 L 28 44 Z"
+          fill="#DFE968" />
+
+    <!-- Pure Verification Spark (Precision Diamond) -->
+    <path d="M 62 14 Q 62 20 68 20 Q 62 20 62 26 Q 62 20 56 20 Q 62 20 62 14 Z"
+          fill="#1C1C1C" />
+  </g>
+
+  <!-- ================= TYPOGRAPHY ================= -->
+  <g transform="translate(126, 72)">
+    <text>
+      <tspan class="logo-text-bold">Skill</tspan><tspan class="logo-text-light">Passport</tspan>
+    </text>
+  </g>
+</svg>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import GlobalHeader from '@/components/layout/GlobalHeader';
 import { ArrowRight, AlertCircle, Loader2, User, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import OAuthButtons from '@/components/auth/OAuthButtons';
 
 function LoginFormContent() {
   const router = useRouter();
@@ -189,6 +190,14 @@ function LoginFormContent() {
                 )}
               </button>
             </form>
+
+            <OAuthButtons
+              redirectTarget={redirectUrl || (selectedRole === 'MANAGER' ? '/manager/dashboard' : '/employee/dashboard')}
+              role={selectedRole}
+              onError={(msg) => setErrorMessage(msg)}
+              mode="signin"
+              disabled={loading}
+            />
             
             <div className="mt-8 text-center text-sm font-medium">
               Don't have an account?{' '}

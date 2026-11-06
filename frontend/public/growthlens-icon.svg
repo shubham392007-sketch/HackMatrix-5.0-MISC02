@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Signature Gradient -->
+    <linearGradient id="gl-bg-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBF1CF" />
+      <stop offset="52%" stop-color="#F6C8D6" />
+      <stop offset="100%" stop-color="#F3A878" />
+    </linearGradient>
+
+    <!-- Lens Glass Refraction Gradient -->
+    <linearGradient id="gl-lens-grad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#DFE968" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#F3A878" stop-opacity="0.2" />
+    </linearGradient>
+
+    <!-- Lime Accent Glow Gradient -->
+    <linearGradient id="gl-lime-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EDF775" />
+      <stop offset="100%" stop-color="#C5D338" />
+    </linearGradient>
+
+    <!-- Trajectory Beam Gradient -->
+    <linearGradient id="gl-trajectory-beam" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1C1C1C" stop-opacity="0.1" />
+      <stop offset="35%" stop-color="#F6BB84" stop-opacity="0.8" />
+      <stop offset="70%" stop-color="#DFE968" />
+      <stop offset="100%" stop-color="#1C1C1C" />
+    </linearGradient>
+
+    <!-- Drop Shadows for Editorial Elevation -->
+    <filter id="gl-shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#1C1C1C" flood-opacity="0.12" />
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#1C1C1C" flood-opacity="0.08" />
+    </filter>
+
+    <filter id="gl-core-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <clipPath id="squircle-clip">
+      <rect x="16" y="16" width="480" height="480" rx="112" ry="112" />
+    </clipPath>
+  </defs>
+
+  <!-- Squircle Base with Soft Outer Shadow -->
+  <rect x="16" y="24" width="480" height="480" rx="112" ry="112" fill="#1C1C1C" opacity="0.08" filter="url(#gl-shadow)" />
+
+  <!-- Main Squircle App Frame -->
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#gl-bg-grad)" stroke="#1C1C1C" stroke-width="6" />
+
+  <!-- Inner Subtle Border Accent -->
+  <rect x="22" y="22" width="468" height="468" rx="106" ry="106" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Clipped Interior Details -->
+  <g clip-path="url(#squircle-clip)">
+    <!-- Decorative Editorial Grid & Trajectory Iso-lines -->
+    <g opacity="0.25" stroke="#1C1C1C" stroke-width="1.5" stroke-dasharray="4 6">
+      <line x1="80" y1="432" x2="432" y2="432" />
+      <line x1="80" y1="352" x2="432" y2="352" />
+      <line x1="80" y1="272" x2="432" y2="272" />
+      <line x1="80" y1="192" x2="432" y2="192" />
+      <line x1="80" y1="112" x2="432" y2="112" />
+    </g>
+
+    <!-- Rising Skill Trajectory Area Fill -->
+    <path d="M 80 410 C 170 410, 210 320, 270 240 C 330 160, 380 120, 432 96 L 432 440 L 80 440 Z"
+          fill="url(#gl-lime-glow)" opacity="0.18" />
+
+    <!-- Secondary Harmonic Trajectory (Confidence Band) -->
+    <path d="M 80 430 C 180 425, 230 360, 290 280 C 350 200, 395 150, 432 130"
+          fill="none" stroke="#F3A878" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 8" opacity="0.75" />
+
+    <!-- Primary Momentum Trajectory Curve -->
+    <path d="M 80 410 C 170 410, 210 320, 270 240 C 330 160, 380 120, 432 96"
+          fill="none" stroke="#1C1C1C" stroke-width="8" stroke-linecap="round" />
+
+    <!-- Trajectory Core Vector Beam -->
+    <path d="M 80 410 C 170 410, 210 320, 270 240 C 330 160, 380 120, 432 96"
+          fill="none" stroke="url(#gl-lime-glow)" stroke-width="3.5" stroke-linecap="round" />
+
+    <!-- ==================== CENTRAL OPTICAL LENS ==================== -->
+    <!-- Ambient Lens Shadow -->
+    <circle cx="256" cy="256" r="132" fill="#1C1C1C" opacity="0.07" filter="url(#gl-shadow)" />
+
+    <!-- Outer Concentric Lens Ring (Calibration Aperture) -->
+    <circle cx="256" cy="256" r="130" fill="none" stroke="#1C1C1C" stroke-width="4.5" />
+    <circle cx="256" cy="256" r="122" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.5" />
+
+    <!-- Aperture Tick Marks -->
+    <g stroke="#1C1C1C" stroke-width="2.5" opacity="0.65">
+      <line x1="256" y1="116" x2="256" y2="128" />
+      <line x1="256" y1="384" x2="256" y2="396" />
+      <line x1="116" y1="256" x2="128" y2="256" />
+      <line x1="384" y1="256" x2="396" y2="256" />
+      <line x1="157" y1="157" x2="165" y2="165" />
+      <line x1="355" y1="355" x2="347" y2="347" />
+      <line x1="355" y1="157" x2="347" y2="165" />
+      <line x1="157" y1="355" x2="165" y2="347" />
+    </g>
+
+    <!-- Glass Refractive Lens Body -->
+    <circle cx="256" cy="256" r="108" fill="url(#gl-lens-grad)" stroke="#1C1C1C" stroke-width="5" />
+
+    <!-- Biconvex Focusing Elements (Overlapping Curvature) -->
+    <!-- Left Converging Arc -->
+    <path d="M 210 170 C 275 210, 275 302, 210 342 C 260 300, 260 212, 210 170 Z"
+          fill="#DFE968" opacity="0.6" stroke="#1C1C1C" stroke-width="3" />
+
+    <!-- Right Converging Arc -->
+    <path d="M 302 170 C 237 210, 237 302, 302 342 C 252 300, 252 212, 302 170 Z"
+          fill="#F6BB84" opacity="0.5" stroke="#1C1C1C" stroke-width="3" />
+
+    <!-- Focal Center Aperture (Convex Intersection) -->
+    <path d="M 256 182 C 298 220, 298 292, 256 330 C 214 292, 214 220, 256 182 Z"
+          fill="#FBF6DF" stroke="#1C1C1C" stroke-width="4.5" />
+
+    <!-- Specular Highlight Curve on Glass -->
+    <path d="M 186 210 C 200 178, 230 160, 268 158"
+          fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+    <path d="M 180 236 C 182 224, 188 208, 198 196"
+          fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.6" />
+
+    <!-- Central Focus Singularity & Talent Spark -->
+    <g filter="url(#gl-core-glow)">
+      <!-- 4-Point Prismatic Diamond Star (Intelligence Spark) -->
+      <path d="M 256 226 Q 256 256 286 256 Q 256 256 256 286 Q 256 256 226 256 Q 256 256 256 226 Z"
+            fill="#DFE968" stroke="#1C1C1C" stroke-width="3.5" />
+      <circle cx="256" cy="256" r="6" fill="#1C1C1C" />
+      <circle cx="254" cy="254" r="2" fill="#FFFFFF" />
+    </g>
+
+    <!-- Upward Growth Arrow Indicator at Trajectory Zenith -->
+    <g transform="translate(426, 102) rotate(-35)">
+      <polygon points="0,-16 12,12 0,6 -12,12" fill="#DFE968" stroke="#1C1C1C" stroke-width="3.5" stroke-linejoin="round" />
+    </g>
+
+    <!-- Discrete Evidence Nodes Along the Trajectory -->
+    <!-- Node 1: Origin evidence -->
+    <circle cx="138" cy="396" r="8" fill="#FBF1CF" stroke="#1C1C1C" stroke-width="3" />
+    <circle cx="138" cy="396" r="3" fill="#1C1C1C" />
+
+    <!-- Node 2: Mid checkpoint -->
+    <circle cx="198" cy="336" r="9" fill="#DFE968" stroke="#1C1C1C" stroke-width="3.5" />
+    <circle cx="198" cy="336" r="3.5" fill="#1C1C1C" />
+
+    <!-- Node 3: Post-focal momentum checkpoint -->
+    <circle cx="340" cy="180" r="10" fill="#F6BB84" stroke="#1C1C1C" stroke-width="3.5" />
+    <circle cx="340" cy="180" r="4" fill="#1C1C1C" />
+
+    <!-- Node 4: Peak competency milestone -->
+    <circle cx="396" cy="126" r="8" fill="#DFE968" stroke="#1C1C1C" stroke-width="3" />
+    <circle cx="396" cy="126" r="2.5" fill="#1C1C1C" />
+  </g>
+</svg>

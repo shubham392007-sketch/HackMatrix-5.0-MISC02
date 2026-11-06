@@ -141,21 +141,21 @@ export default function LandingPage() {
                     onClick={logoutDemo}
                     className="bg-[#FAF8F5] border-[1.5px] border-[#1A1918] text-[#1A1918] text-xs md:text-sm font-bold tracking-[0.08em] uppercase px-6 py-3.5 rounded-full inline-flex items-center gap-2 hover:bg-[#1A1918]/5 transition-all shadow-[2px_2px_0px_#1A1918]"
                   >
-                    SIGN OUT / SWITCH DEMO
+                    SIGN OUT
                   </button>
                 ) : (
                   <Link
                     href="/login?redirect=/app/onboarding"
-                    onClick={() => setNavigatingTarget("demo-login")}
+                    onClick={() => setNavigatingTarget("login")}
                     className="bg-[#FAF8F5] border-[1.5px] border-[#1A1918] text-[#1A1918] text-xs md:text-sm font-bold tracking-[0.08em] uppercase px-8 py-3.5 rounded-full inline-flex items-center gap-2 hover:bg-[#1A1918]/5 transition-all shadow-[2px_2px_0px_#1A1918]"
                   >
-                    {navigatingTarget === "demo-login" ? (
+                    {navigatingTarget === "login" ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>OPENING DEMO ···</span>
+                        <span>SIGNING IN ···</span>
                       </>
                     ) : (
-                      <span>DEMO SIGN IN →</span>
+                      <span>SIGN IN →</span>
                     )}
                   </Link>
                 )}

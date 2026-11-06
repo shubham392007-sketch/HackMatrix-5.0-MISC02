@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="100%" height="100%">
+  <defs>
+    <style>
+      .brand-title {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 42px;
+        font-weight: 800;
+        fill: #1C1C1C;
+        letter-spacing: -0.5px;
+      }
+      .brand-subtitle {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        fill: #71717A;
+        letter-spacing: 3.5px;
+      }
+    </style>
+  </defs>
+
+  <!-- ================= MINIMAL STAMP SEAL ================= -->
+  <g transform="translate(40, 25)">
+    <!-- Outer Clean Circle Seal -->
+    <circle cx="55" cy="55" r="50" fill="none" stroke="#1C1C1C" stroke-width="4.5" />
+    <circle cx="55" cy="55" r="42" fill="none" stroke="#1C1C1C" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.6" />
+
+    <!-- Minimal Interlocking S + P Monogram -->
+    <!-- S Curve -->
+    <path d="M 64 38 C 58 34, 46 34, 46 44 C 46 53, 64 54, 64 64 C 64 74, 50 76, 44 70" 
+          fill="none" stroke="#1C1C1C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Accent Verification Pip -->
+    <circle cx="70" cy="40" r="4" fill="#DFE968" stroke="#1C1C1C" stroke-width="2" />
+  </g>
+
+  <!-- ================= TYPOGRAPHY ================= -->
+  <g transform="translate(170, 78)">
+    <text class="brand-title">
+      Skill Passport
+    </text>
+    <text y="28" class="brand-subtitle">
+      PROVABLE EVIDENCE ENGINE
+    </text>
+  </g>
+</svg>

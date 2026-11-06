@@ -21,6 +21,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
+import OAuthButtons from "@/components/auth/OAuthButtons";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -413,6 +414,15 @@ function SignupPageContent() {
                     )}
                   </button>
                 </form>
+
+                {/* Supabase GitHub & Google OAuth Authentication */}
+                <OAuthButtons
+                  role={role}
+                  redirectTarget={role === "manager" ? "/recruiter/dashboard" : "/app/onboarding"}
+                  onError={(msg) => setErrorMessage(msg)}
+                  mode="signup"
+                  disabled={loading}
+                />
 
                 <div className="text-center pt-2 border-t border-[#1C1C1C]/15">
                   <p className="text-xs font-bold text-[#1C1C1C]/70">

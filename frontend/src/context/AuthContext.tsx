@@ -25,6 +25,11 @@ interface AuthContextType {
   loading: boolean;
   authenticated: boolean;
   login: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithOAuth: (
+    provider: "github" | "google",
+    redirectTo?: string,
+    role?: "EMPLOYEE" | "MANAGER"
+  ) => Promise<{ error: Error | null; data?: any }>;
   signup: (
     email: string,
     password: string,
@@ -147,6 +152,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  const signInWithOAuth = async (
+    provider: "github" | "google",
+    redirectTo?: string,
+    role?: "EMPLOYEE" | "MANAGER"
+  ) => {
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+      const finalNext = redirectTo || (role === "MANAGER" ? "/manager/dashboard" : "/employee/dashboard");
+      const callbackUrl = `${origin}/auth/callback?next=${encodeURIComponent(finalNext)}`;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: callbackUrl,
+          queryParams:
+            provider === "google"
+              ? {
+                  access_type: "offline",
+                  prompt: "consent",
+                }
+              : undefined,
+        },
+      });
+
+      if (error) return { error };
+      return { error: null, data };
+    } catch (e: any) {
+      return { error: e };
+    }
+  };
 
   const login = async (email: string, password: string) => {
     setLoading(true);
@@ -318,6 +354,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         authenticated: !!session && !!user,
         login,
+        signInWithOAuth,
         signup,
         verifyOtp,
         resendConfirmation,
