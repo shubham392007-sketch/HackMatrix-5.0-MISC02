@@ -83,19 +83,17 @@ function LoginForm() {
       let isManager = false;
       if (session?.access_token) {
         try {
-          const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8001";
           let profileResp: Response | null = null;
           try {
-            profileResp = await fetch(`${backendUrl.replace(/\/$/, "")}/api/v1/profile/me`, {
+            const profileEndpoint =
+              typeof window !== "undefined"
+                ? "/api/v1/profile/me"
+                : `${(process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8001").replace(/\/$/, "")}/api/v1/profile/me`;
+            profileResp = await fetch(profileEndpoint, {
               headers: { Authorization: `Bearer ${session.access_token}` },
             });
           } catch {
-            // direct backend unavailable, try relative fallback
-          }
-          if (!profileResp || !profileResp.ok) {
-            profileResp = await fetch("/api/v1/profile/me", {
-              headers: { Authorization: `Bearer ${session.access_token}` },
-            });
+            // backend unreachable
           }
           if (profileResp && profileResp.ok) {
             const profileData = await profileResp.json();

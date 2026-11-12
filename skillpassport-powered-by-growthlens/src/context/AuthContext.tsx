@@ -65,7 +65,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8001";
-const API_BASE = `${BACKEND_URL.replace(/\/$/, "")}/api/v1`;
+const API_BASE =
+  typeof window !== "undefined"
+    ? "/api/v1"
+    : `${BACKEND_URL.replace(/\/$/, "")}/api/v1`;
 
 async function fetchProfileMe(token: string, method: string = "GET", body?: any): Promise<Response> {
   const headers: HeadersInit = {
@@ -74,21 +77,11 @@ async function fetchProfileMe(token: string, method: string = "GET", body?: any)
   };
   const bodyStr = body ? JSON.stringify(body) : undefined;
 
-  // Try direct backend first (avoids Next.js rewrite proxy socket resets)
-  try {
-    const directResp = await fetch(`${API_BASE}/profile/me`, {
-      method,
-      headers,
-      body: bodyStr,
-    });
-    if (directResp.ok) return directResp;
-  } catch {
-    // Direct backend connection failed, continue to fallback
-  }
+  // In the browser, always use relative endpoint (/api/v1) to avoid CORS & mixed-content issues
+  const endpoint = typeof window !== "undefined" ? "/api/v1/profile/me" : `${API_BASE}/profile/me`;
 
-  // Fallback to relative proxy with safe offline error handling
   try {
-    return await fetch("/api/v1/profile/me", {
+    return await fetch(endpoint, {
       method,
       headers,
       body: bodyStr,
@@ -154,13 +147,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         console.warn("Failed to fetch user profile:", resp.status);
-        if (resp.status === 503) {
-          // Backend temporarily unreachable (e.g. warming up or restarting), recover from cached profile
+        if (resp.status === 503 || resp.status === 429 || resp.status === 502 || resp.status === 504) {
+          // Backend temporarily unreachable or rate-limited, recover from cached profile
           if (typeof window !== "undefined") {
             try {
               const cached = sessionStorage.getItem("sp_user_profile");
               if (cached) {
                 setProfile(JSON.parse(cached));
+                setProfileError(null);
                 return;
               }
             } catch {}
@@ -171,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               email: currentSession.user.email || "",
               display_name: currentSession.user.user_metadata?.full_name || currentSession.user.email?.split("@")[0] || "User",
               headline: null,
-              current_role: "employee",
+              current_role: (currentSession.user.user_metadata?.role as any) || "employee",
               onboarding_status: "in_progress",
               onboarding_current_step: 1,
               onboarding_current_category: "resume",
@@ -179,6 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               jira_skipped: false,
               onboarding_completed_at: null,
             });
+            setProfileError(null);
+            return;
           }
         } else if (resp.status === 401) {
           console.warn("User session is invalid or stale (401), signing out locally");
@@ -208,6 +204,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       if (requestId !== profileRequestIdRef.current) return;
       console.error("Error fetching user profile:", err);
+      if (typeof window !== "undefined") {
+        try {
+          const cached = sessionStorage.getItem("sp_user_profile");
+          if (cached) {
+            setProfile(JSON.parse(cached));
+            setProfileError(null);
+            return;
+          }
+        } catch {}
+      }
+      if (currentSession?.user) {
+        setProfile({
+          id: currentSession.user.id,
+          email: currentSession.user.email || "",
+          display_name: currentSession.user.user_metadata?.full_name || currentSession.user.email?.split("@")[0] || "User",
+          headline: null,
+          current_role: (currentSession.user.user_metadata?.role as any) || "employee",
+          onboarding_status: "in_progress",
+          onboarding_current_step: 1,
+          onboarding_current_category: "resume",
+          github_skipped: false,
+          jira_skipped: false,
+          onboarding_completed_at: null,
+        });
+        setProfileError(null);
+        return;
+      }
       setProfileError(
         err?.message || "Network error loading workspace profile. Please check your connection."
       );
@@ -364,7 +387,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
-      // Handle hosted Supabase 429 rate limit fallback
+      // Handle hosted Supabase 429 rate limit
       const isRateLimited = error && (
         (error as any).status === 429 ||
         error.message?.toLowerCase().includes("rate limit") ||
@@ -372,47 +395,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (isRateLimited) {
-        console.warn(
-          "Supabase email rate limit reached; provisioning user directly through backend fallback..."
-        );
-        try {
-          const directSignupResp = await fetch(`${API_BASE}/auth/signup`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: normalizedEmail,
-              password,
-              full_name: trimmedName,
-              role,
-            }),
-          });
-
-          if (directSignupResp.ok) {
-            // User was provisioned in database with confirmed status
-            // Immediately establish real GoTrue JWT session via password sign-in
-            const signInRes = await supabase.auth.signInWithPassword({
-              email: normalizedEmail,
-              password,
-            });
-            if (signInRes.data?.session) {
-              setSession(signInRes.data.session);
-              setUser(signInRes.data.user);
-              await fetchProfile(signInRes.data.session);
-              return {
-                error: null,
-                needsEmailVerification: false,
-                user: signInRes.data.user,
-              };
-            }
-          } else {
-            const errJson = await directSignupResp.json().catch(() => ({}));
-            if (errJson.detail) {
-              return { error: new Error(errJson.detail), needsEmailVerification: false, user: null };
-            }
-          }
-        } catch (provErr: any) {
-          console.error("Direct signup provisioning fallback failed:", provErr);
-        }
+        return {
+          error: new Error("Email delivery rate limit reached. Please wait a few moments before retrying."),
+          needsEmailVerification: false,
+          user: null,
+        };
       }
 
       if (error) {
@@ -520,22 +507,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         redirectTo,
       });
 
-      if (error && (
+      const isRateLimited = error && (
         (error as any).status === 429 ||
         error.message?.toLowerCase().includes("rate limit") ||
         error.message?.toLowerCase().includes("over_email_send_rate_limit")
-      )) {
-        console.warn("Supabase reset password rate limited; triggering backend reset-password endpoint...");
-        try {
-          const bpResp = await fetch(`${API_BASE}/auth/reset-password`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: normalizedEmail }),
-          });
-          if (bpResp.ok) {
-            return { error: null };
-          }
-        } catch {}
+      );
+
+      if (isRateLimited) {
+        return {
+          error: new Error("Password reset email rate limit reached. Please wait a few moments before retrying."),
+        };
       }
 
       return { error };

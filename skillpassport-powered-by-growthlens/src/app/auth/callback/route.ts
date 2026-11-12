@@ -96,7 +96,10 @@ export async function GET(request: Request) {
   // 5. Inspect user's persistent profile to route correctly to onboarding vs dashboard
   let finalDestination = safeNext;
   try {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8001";
+    const backendUrl =
+      process.env.BACKEND_INTERNAL_URL ||
+      process.env.NEXT_PUBLIC_BACKEND_URL ||
+      origin;
     const {
       data: { session },
     } = await supabase.auth.getSession();

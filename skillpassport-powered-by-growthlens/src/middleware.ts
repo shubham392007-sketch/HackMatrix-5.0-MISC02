@@ -2,6 +2,33 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // 1. Immediately bypass all API routes, static bundles, and files
+  if (
+    pathname.startsWith("/api") ||
+    pathname.startsWith("/_next") ||
+    pathname.includes(".")
+  ) {
+    return NextResponse.next();
+  }
+
+  // 2. Only authenticate protected application or recruiter page routes
+  const isProtectedApp = pathname.startsWith("/app");
+  const isProtectedRecruiter = pathname.startsWith("/recruiter");
+
+  if (!isProtectedApp && !isProtectedRecruiter) {
+    return NextResponse.next();
+  }
+
+  // Allow recruiter login and register without authenticating
+  if (
+    pathname === "/recruiter/login" ||
+    pathname === "/recruiter/register"
+  ) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -33,10 +60,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-
   // Protected application routes (/app/*)
-  if (pathname.startsWith("/app")) {
+  if (isProtectedApp) {
     if (!user) {
       // Anonymous user cannot access protected areas
       const redirectUrl = new URL("/login", request.url);
@@ -57,18 +82,39 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Protected recruiter routes (/recruiter/*)
+  if (isProtectedRecruiter) {
+    if (!user) {
+      const redirectUrl = new URL("/recruiter/login", request.url);
+      redirectUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
+      return NextResponse.redirect(redirectUrl);
+    }
+
+    // Verify email confirmation status
+    const isConfirmed = Boolean(user.email_confirmed_at || (user as any).confirmed_at);
+    if (!isConfirmed) {
+      const verifyUrl = new URL("/auth/verify-email", request.url);
+      verifyUrl.searchParams.set("status", "unverified");
+      if (user.email) {
+        verifyUrl.searchParams.set("email", user.email);
+      }
+      return NextResponse.redirect(verifyUrl);
+    }
+  }
+
   return supabaseResponse;
 }
 
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
+     * Match all request paths except for:
+     * - api (API routes and proxied backend endpoints)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public files (images, icons, etc.)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

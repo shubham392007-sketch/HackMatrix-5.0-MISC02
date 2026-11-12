@@ -99,7 +99,7 @@ def register_recruiter(req: RecruiterRegisterRequest, db: Session = Depends(get_
         existing_membership = db.query(OrganizationMembership).filter(
             OrganizationMembership.user_id == user_uuid
         ).first()
-        if existing_membership and existing_membership.status == "active":
+        if existing_membership:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="An employer account with this email already exists. Please sign in.",
@@ -114,16 +114,34 @@ def register_recruiter(req: RecruiterRegisterRequest, db: Session = Depends(get_
         user_meta = json.dumps({"sub": str(user_id), "email": normalized_email, "role": "recruiter", "full_name": req.full_name.strip()})
 
         if is_sqlite:
-            db.execute(
-                text("INSERT INTO auth.users (id, email, encrypted_password, created_at, updated_at, raw_user_meta_data) VALUES (:id, :email, :encrypted_password, :now, :now, :meta)"),
-                {
-                    "id": str(user_id),
-                    "email": normalized_email,
-                    "encrypted_password": hashed_pw,
-                    "now": now.isoformat(),
-                    "meta": user_meta,
-                },
-            )
+            try:
+                db.execute(text("SELECT email_confirmed_at FROM auth.users LIMIT 0"))
+                has_email_confirmed_col = True
+            except Exception:
+                has_email_confirmed_col = False
+
+            if has_email_confirmed_col:
+                db.execute(
+                    text("INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_user_meta_data) VALUES (:id, :email, :encrypted_password, NULL, :now, :now, :meta)"),
+                    {
+                        "id": str(user_id),
+                        "email": normalized_email,
+                        "encrypted_password": hashed_pw,
+                        "now": now.isoformat(),
+                        "meta": user_meta,
+                    },
+                )
+            else:
+                db.execute(
+                    text("INSERT INTO auth.users (id, email, encrypted_password, created_at, updated_at, raw_user_meta_data) VALUES (:id, :email, :encrypted_password, :now, :now, :meta)"),
+                    {
+                        "id": str(user_id),
+                        "email": normalized_email,
+                        "encrypted_password": hashed_pw,
+                        "now": now.isoformat(),
+                        "meta": user_meta,
+                    },
+                )
             db.execute(
                 text("INSERT INTO auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at) VALUES (:id, :user_id, :user_id, :meta, 'email', :now, :now)"),
                 {
@@ -159,7 +177,7 @@ def register_recruiter(req: RecruiterRegisterRequest, db: Session = Depends(get_
                     reauthentication_token
                 ) VALUES (
                     :id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-                    :email, :encrypted_password, :now,
+                    :email, :encrypted_password, NULL,
                     '{"provider": "email", "providers": ["email"]}'::jsonb,
                     json_build_object('sub', :id, 'email', :email, 'role', 'recruiter', 'full_name', :full_name),
                     :now, :now, false, false,
@@ -319,10 +337,16 @@ def login_recruiter(req: RecruiterLoginRequest, db: Session = Depends(get_db)):
     normalized_email = req.email.strip().lower()
     
     # 1. Retrieve user from auth.users
-    user = db.execute(
-        text("SELECT id, email, encrypted_password, raw_user_meta_data FROM auth.users WHERE lower(email) = lower(:email)"),
-        {"email": normalized_email},
-    ).fetchone()
+    try:
+        user = db.execute(
+            text("SELECT id, email, encrypted_password, raw_user_meta_data, email_confirmed_at FROM auth.users WHERE lower(email) = lower(:email)"),
+            {"email": normalized_email},
+        ).fetchone()
+    except Exception:
+        user = db.execute(
+            text("SELECT id, email, encrypted_password, raw_user_meta_data FROM auth.users WHERE lower(email) = lower(:email)"),
+            {"email": normalized_email},
+        ).fetchone()
 
     if not user:
         raise HTTPException(
@@ -335,6 +359,13 @@ def login_recruiter(req: RecruiterLoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
+        )
+
+    confirmed_at = getattr(user, "email_confirmed_at", None)
+    if hasattr(user, "email_confirmed_at") and not confirmed_at:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required before accessing employer workspace. Please check your inbox to confirm your email.",
         )
 
     # 3. Check active organization membership
@@ -409,6 +440,12 @@ def get_current_recruiter_profile(
     Returns the authenticated recruiter's profile, active organization membership,
     and public contact settings.
     """
+    if not user.is_email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required before accessing employer workspace.",
+        )
+
     user_uuid = uuid.UUID(user.id)
     membership = resolve_or_create_recruiter_membership(
         db=db,

@@ -141,6 +141,12 @@ def get_current_recruiter_context(
     hiring manager, or organization administrator role.
     Prevents unauthorized or candidate users from accessing employer endpoints.
     """
+    if not user.is_email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required before accessing employer workspace.",
+        )
+
     try:
         user_uuid = uuid.UUID(str(user.id))
     except (ValueError, TypeError):

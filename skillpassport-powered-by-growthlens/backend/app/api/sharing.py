@@ -670,8 +670,6 @@ def build_canonical_projection(
     master_cfg = db.query(UserPassportConfigRecord).filter(
         UserPassportConfigRecord.owner_user_id == owner_user_id
     ).first()
-    if not master_cfg:
-        master_cfg = db.query(UserPassportConfigRecord).order_by(desc(UserPassportConfigRecord.updated_at)).first()
 
     custom_master_payload = permissions.get("masterPassport") or permissions.get("master_passport") or {}
     sections_perms = permissions.get("sections") or {}
@@ -2531,60 +2529,34 @@ def get_public_share_projection(
         ShareLinkRecord.token == clean_token
     ).first()
 
-    if clean_token in ("preview-token", "draft-preview", "preview"):
-        if link:
-            preview_user_id = link.owner_user_id
-            template_id = link.template_id or "classic"
-            permissions = link.permissions_json or {}
-        else:
-            latest_cfg = db.query(UserPassportConfigRecord).order_by(desc(UserPassportConfigRecord.updated_at)).first()
-            preview_user_id = latest_cfg.owner_user_id if latest_cfg else uuid.UUID("00000000-0000-0000-0000-000000000001")
-            template_id = latest_cfg.template_id if (latest_cfg and latest_cfg.template_id) else "classic"
-            permissions = {}
-
-        return build_canonical_projection(
-            owner_user_id=preview_user_id,
-            permissions=permissions,
-            template_id=template_id,
-            db=db,
-            share_record=link,
-        )
     if not link:
-        token_clean = token.strip()
-        if token_clean.startswith("sh-") or token_clean.startswith("sp_") or token_clean in ("preview-token", "draft-preview", "preview"):
-            latest_cfg = db.query(UserPassportConfigRecord).order_by(desc(UserPassportConfigRecord.updated_at)).first()
-            resolved_owner = latest_cfg.owner_user_id if latest_cfg else uuid.UUID("00000000-0000-0000-0000-000000000001")
-            link = ShareLinkRecord(
-                owner_user_id=resolved_owner,
-                label="Public Recruiter Share",
-                token=token_clean,
-                status="active",
-                template_id=latest_cfg.template_id if (latest_cfg and latest_cfg.template_id) else "classic",
-                permissions_json={
-                    "shareVerifiedSkillsOnly": True,
-                    "evidenceAccessLevel": "detail_inspection",
-                    "allow_recruiter_messaging": True,
-                    "sections": {
-                        "work_experience": True,
-                        "portfolio_projects": True,
-                        "education": True,
-                        "certifications": True,
-                        "publications": True,
-                        "achievements": True,
-                        "custom_sections": True,
-                    },
-                },
-            )
-            db.add(link)
-            db.commit()
-            db.refresh(link)
-        else:
-            raise HTTPException(status_code=404, detail="Shared passport link not found or invalid.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared passport link not found or invalid.",
+        )
+
     now_utc = datetime.now(timezone.utc)
     # Dynamic Expiration Check
     if link.status == "active" and _is_expired(link.expires_at, now_utc):
         link.status = "expired"
         db.commit()
+
+    if link.status == "revoked":
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="This shared passport link has been revoked by the owner.",
+        )
+    if link.status == "expired":
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="This shared passport link has expired.",
+        )
+    if link.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared passport link is not active.",
+        )
+
     # If active, track access count and event
     if link.status == "active":
         link.access_count += 1
@@ -2627,35 +2599,7 @@ def export_public_shared_passport_pdf(
     ).first()
 
     if not link:
-        if token_clean in ("preview-token", "draft-preview", "preview") or token_clean.startswith("sh-") or token_clean.startswith("sp_"):
-            latest_cfg = db.query(UserPassportConfigRecord).order_by(desc(UserPassportConfigRecord.updated_at)).first()
-            resolved_owner = latest_cfg.owner_user_id if latest_cfg else uuid.UUID("00000000-0000-0000-0000-000000000001")
-            link = ShareLinkRecord(
-                owner_user_id=resolved_owner,
-                label="Public Recruiter Share",
-                token=token_clean,
-                status="active",
-                template_id=latest_cfg.template_id if (latest_cfg and latest_cfg.template_id) else "verified-competency",
-                permissions_json={
-                    "shareVerifiedSkillsOnly": True,
-                    "evidenceAccessLevel": "detail_inspection",
-                    "allow_recruiter_messaging": True,
-                    "sections": {
-                        "work_experience": True,
-                        "portfolio_projects": True,
-                        "education": True,
-                        "certifications": True,
-                        "publications": True,
-                        "achievements": True,
-                        "custom_sections": True,
-                    },
-                },
-            )
-            db.add(link)
-            db.commit()
-            db.refresh(link)
-        else:
-            raise HTTPException(status_code=404, detail="Shared passport link not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared passport link not found.")
 
     now_utc = datetime.now(timezone.utc)
     if link.status == "active" and _is_expired(link.expires_at, now_utc):
@@ -2663,9 +2607,11 @@ def export_public_shared_passport_pdf(
         db.commit()
 
     if link.status == "revoked":
-        raise HTTPException(status_code=403, detail="This Skill Passport link has been revoked by the candidate.")
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This Skill Passport link has been revoked by the candidate.")
     if link.status == "expired":
-        raise HTTPException(status_code=410, detail="This Skill Passport link has expired.")
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This Skill Passport link has expired.")
+    if link.status != "active":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared passport link is not active.")
 
     ua = request.headers.get("user-agent", "unknown")[:255] if request else "unknown"
     event = ShareAccessEvent(
@@ -2724,41 +2670,43 @@ def get_public_evidence_detail(
     if not _is_valid_uuid(evidence_id):
         raise HTTPException(status_code=400, detail="Invalid evidence ID format.")
     clean_token = token.strip()
-    is_preview = clean_token in ("preview-token", "draft-preview", "preview") or clean_token.startswith("sh-")
+    link = db.query(ShareLinkRecord).filter(
+        ShareLinkRecord.token == clean_token,
+    ).first()
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared passport link not found.")
+    if link.status == "revoked":
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This share link has been revoked.")
+    now_utc = datetime.now(timezone.utc)
+    if link.status == "expired" or _is_expired(link.expires_at, now_utc):
+        if link.status == "active":
+            link.status = "expired"
+            db.commit()
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This share link has expired.")
+    if link.status != "active":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Active share link not found.")
 
     ev = db.query(EvidenceItem).filter(
         EvidenceItem.id == uuid.UUID(evidence_id),
         EvidenceItem.is_deleted == False,
     ).first()
     if not ev:
-        raise HTTPException(status_code=404, detail="Evidence item not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence item not found.")
 
-    if is_preview:
-        owner_user_id = ev.owner_user_id
+    if ev.owner_user_id != link.owner_user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Evidence does not belong to this share link.")
+    owner_user_id = link.owner_user_id
+
+    perms = link.permissions_json or {}
+    valid_ev_perms = perms.get("selectedEvidencePermissions") or perms.get("selected_evidence_permissions") or {}
+    ev_perms = valid_ev_perms.get(evidence_id, {})
+    if "shareSummary" in ev_perms and not ev_perms.get("shareSummary"):
+        raise HTTPException(status_code=403, detail="Evidence item is not authorized for sharing.")
+    access_level = perms.get("evidence_access_level") or perms.get("evidenceAccessLevel") or "detail_inspection"
+    allow_detail_default = (access_level in ("detail_inspection", "full_inspection", "detail"))
+    allow_detail = bool(ev_perms.get("allowDetail", allow_detail_default))
+    if access_level in ("detail_inspection", "full_inspection", "detail"):
         allow_detail = True
-    else:
-        link = db.query(ShareLinkRecord).filter(
-            ShareLinkRecord.token == clean_token,
-            ShareLinkRecord.status == "active",
-        ).first()
-        if not link:
-            raise HTTPException(status_code=404, detail="Active share link not found.")
-        if _is_expired(link.expires_at):
-            raise HTTPException(status_code=410, detail="This share link has expired.")
-        owner_user_id = link.owner_user_id
-        if ev.owner_user_id != owner_user_id:
-            raise HTTPException(status_code=403, detail="Evidence does not belong to this share link.")
-
-        perms = link.permissions_json or {}
-        valid_ev_perms = perms.get("selectedEvidencePermissions") or perms.get("selected_evidence_permissions") or {}
-        ev_perms = valid_ev_perms.get(evidence_id, {})
-        if "shareSummary" in ev_perms and not ev_perms.get("shareSummary"):
-            raise HTTPException(status_code=403, detail="Evidence item is not authorized for sharing.")
-        access_level = perms.get("evidence_access_level") or perms.get("evidenceAccessLevel") or "detail_inspection"
-        allow_detail_default = (access_level in ("detail_inspection", "full_inspection", "detail"))
-        allow_detail = bool(ev_perms.get("allowDetail", allow_detail_default))
-        if access_level in ("detail_inspection", "full_inspection", "detail"):
-            allow_detail = True
 
     # Find associated skill name
     assoc_map = db.query(EvidenceCompetencyMapping).filter(
@@ -2820,36 +2768,38 @@ def stream_public_evidence_file(
         raise HTTPException(status_code=400, detail="Invalid evidence ID format.")
 
     clean_token = token.strip()
-    is_preview = clean_token in ("preview-token", "draft-preview", "preview") or clean_token.startswith("sh-")
+    link = db.query(ShareLinkRecord).filter(
+        ShareLinkRecord.token == clean_token,
+    ).first()
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared passport link not found.")
+    if link.status == "revoked":
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This share link has been revoked.")
+    now_utc = datetime.now(timezone.utc)
+    if link.status == "expired" or _is_expired(link.expires_at, now_utc):
+        if link.status == "active":
+            link.status = "expired"
+            db.commit()
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This share link has expired.")
+    if link.status != "active":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Active share link not found.")
 
     ev = db.query(EvidenceItem).filter(
         EvidenceItem.id == uuid.UUID(evidence_id),
         EvidenceItem.is_deleted == False,
     ).first()
     if not ev:
-        raise HTTPException(status_code=404, detail="Evidence item not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence item not found.")
 
-    if is_preview:
-        owner_user_id = ev.owner_user_id
-    else:
-        link = db.query(ShareLinkRecord).filter(
-            ShareLinkRecord.token == clean_token,
-            ShareLinkRecord.status == "active",
-        ).first()
-        if not link:
-            raise HTTPException(status_code=404, detail="Active share link not found.")
-        if _is_expired(link.expires_at):
-            raise HTTPException(status_code=410, detail="This share link has expired.")
-        owner_user_id = link.owner_user_id
+    if ev.owner_user_id != link.owner_user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Evidence does not belong to this share link.")
+    owner_user_id = link.owner_user_id
 
-        if ev.owner_user_id != owner_user_id:
-            raise HTTPException(status_code=403, detail="Evidence does not belong to this share link.")
-
-        perms = link.permissions_json or {}
-        valid_ev_perms = perms.get("selectedEvidencePermissions") or perms.get("selected_evidence_permissions") or {}
-        ev_perm = valid_ev_perms.get(evidence_id, {})
-        if "shareSummary" in ev_perm and not ev_perm.get("shareSummary"):
-            raise HTTPException(status_code=403, detail="Evidence item is not authorized for sharing.")
+    perms = link.permissions_json or {}
+    valid_ev_perms = perms.get("selectedEvidencePermissions") or perms.get("selected_evidence_permissions") or {}
+    ev_perm = valid_ev_perms.get(evidence_id, {})
+    if "shareSummary" in ev_perm and not ev_perm.get("shareSummary"):
+        raise HTTPException(status_code=403, detail="Evidence item is not authorized for sharing.")
 
     storage_key = None
     filename = "evidence-document.pdf"
@@ -2922,55 +2872,33 @@ def send_recruiter_message(
     notification delivered to the candidate's dashboard with Supabase Realtime broadcast!
     """
     clean_token = token.strip()
-    is_preview = clean_token in ("preview-token", "draft-preview", "preview")
-
-    if is_preview:
-        link = db.query(ShareLinkRecord).filter(
-            ShareLinkRecord.token == clean_token
-        ).first()
-        if link:
-            recipient_user_id = link.owner_user_id
-        else:
-            latest_cfg = db.query(UserPassportConfigRecord).order_by(desc(UserPassportConfigRecord.updated_at)).first()
-            recipient_user_id = latest_cfg.owner_user_id if latest_cfg else uuid.UUID("00000000-0000-0000-0000-000000000001")
-            link = db.query(ShareLinkRecord).filter(
-                ShareLinkRecord.owner_user_id == recipient_user_id,
-            ).order_by(desc(ShareLinkRecord.created_at)).first()
-        if not link:
-            link = ShareLinkRecord(
-                owner_user_id=recipient_user_id,
-                label="Preview Shared Link",
-                token="sp_preview_system",
-                status="active",
-                permissions_json={"allow_recruiter_messaging": True},
-            )
-            db.add(link)
+    link = db.query(ShareLinkRecord).filter(
+        ShareLinkRecord.token == clean_token
+    ).first()
+    if not link:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared passport link not found or invalid."
+        )
+    if link.status == "revoked":
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Access to this shared passport was revoked by candidate."
+        )
+    now_utc = datetime.now(timezone.utc)
+    if link.status == "expired" or _is_expired(link.expires_at, now_utc):
+        if link.status == "active":
+            link.status = "expired"
             db.commit()
-            db.refresh(link)
-    else:
-        link = db.query(ShareLinkRecord).filter(
-            ShareLinkRecord.token == clean_token
-        ).first()
-        if not link:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Shared passport link not found or invalid."
-            )
-        if link.status == "revoked":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access to this shared passport was revoked by candidate."
-            )
-        if link.status != "active":
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="This shared passport link is not active."
-            )
-        if _is_expired(link.expires_at):
-            raise HTTPException(
-                status_code=status.HTTP_410_GONE,
-                detail="This share link has expired."
-            )
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="This share link has expired."
+        )
+    if link.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This shared passport link is not active."
+        )
         
         perms = link.permissions_json or {}
         messaging_allowed = perms.get(

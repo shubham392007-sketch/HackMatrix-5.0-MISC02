@@ -35,8 +35,19 @@ export default function RecruiterAuthGuard({
             setAuthStatus("unauthenticated");
             const redirectParam = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
             setTimeout(() => {
-              router.replace(`/login${redirectParam}`);
+              router.replace(`/recruiter/login${redirectParam}`);
             }, 0);
+          }
+          return;
+        }
+
+        const sessionUser = sessionData.session.user;
+        const isConfirmed = Boolean(sessionUser.email_confirmed_at || (sessionUser as any).confirmed_at);
+        if (!isConfirmed) {
+          if (isMounted) {
+            setAuthStatus("unauthenticated");
+            const verifyUrl = `/auth/verify-email?status=unverified${sessionUser.email ? `&email=${encodeURIComponent(sessionUser.email)}` : ""}`;
+            router.replace(verifyUrl);
           }
           return;
         }
