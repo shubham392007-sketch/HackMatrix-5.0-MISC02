@@ -1401,11 +1401,18 @@ export function GeminiVoiceProvider({ children }: { children: React.ReactNode })
     },
   ];
 
+  const isMainAppRoute =
+    (pathname === "/app" || pathname.startsWith("/app/")) &&
+    !pathname.startsWith("/app/login") &&
+    Boolean(authCtx.user) &&
+    !authCtx.profileError;
+
   return (
     <GeminiVoiceContext.Provider value={contextValue}>
       {children}
 
-      {/* Floating Gemini Voice Copilot Launcher & Console */}
+      {/* Floating Gemini Voice Copilot Launcher & Console (Main App Only) */}
+      {isMainAppRoute && (
       <div className="fixed bottom-5 right-5 z-[90] print:hidden font-[var(--font-primary)]">
         {/* Collapsed Floating Pill Launcher */}
         {!isOpen && (
@@ -1916,6 +1923,7 @@ export function GeminiVoiceProvider({ children }: { children: React.ReactNode })
           </div>
         )}
       </div>
+      )}
     </GeminiVoiceContext.Provider>
   );
 }
