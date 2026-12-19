@@ -76,7 +76,11 @@ export class DatabaseUnavailableError extends Error {
 }
 
 async function fetchWithDedupe(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const method = (init?.method || "GET").toUpperCase();
+  const requestInit: RequestInit = {
+    cache: "no-store",
+    ...init,
+  };
+  const method = (requestInit.method || "GET").toUpperCase();
   let currentTarget = input;
   let response: Response | undefined;
   let lastError: any = null;
@@ -84,7 +88,7 @@ async function fetchWithDedupe(input: RequestInfo | URL, init?: RequestInit): Pr
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       if (method !== "GET") {
-        response = await _nativeFetch(currentTarget, init);
+        response = await _nativeFetch(currentTarget, requestInit);
       } else {
         const key = typeof currentTarget === "string" ? currentTarget : currentTarget.toString();
         if (inFlightRequests.has(key)) {
@@ -92,7 +96,7 @@ async function fetchWithDedupe(input: RequestInfo | URL, init?: RequestInit): Pr
           return pending.then((res) => res.clone());
         }
 
-        const promise = _nativeFetch(currentTarget, init).finally(() => {
+        const promise = _nativeFetch(currentTarget, requestInit).finally(() => {
           inFlightRequests.delete(key);
         });
         inFlightRequests.set(key, promise);

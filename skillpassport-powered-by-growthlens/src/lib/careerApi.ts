@@ -67,20 +67,24 @@ const inFlightRequests = new Map<string, Promise<Response>>();
 const _nativeFetch = globalThis.fetch.bind(globalThis);
 
 async function fetchWithDedupe(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const method = init?.method?.toUpperCase() || "GET";
+  const requestInit: RequestInit = {
+    cache: "no-store",
+    ...init,
+  };
+  const method = requestInit.method?.toUpperCase() || "GET";
   if (method === "GET") {
     const key = typeof input === "string" ? input : (input as URL).toString();
     const existing = inFlightRequests.get(key);
     if (existing) {
       return existing.then((r) => r.clone());
     }
-    const reqPromise = _nativeFetch(input, init).finally(() => {
+    const reqPromise = _nativeFetch(input, requestInit).finally(() => {
       inFlightRequests.delete(key);
     });
     inFlightRequests.set(key, reqPromise);
     return reqPromise.then((r) => r.clone());
   }
-  return _nativeFetch(input, init);
+  return _nativeFetch(input, requestInit);
 }
 
 // ==============================================================================

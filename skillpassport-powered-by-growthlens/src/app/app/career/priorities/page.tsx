@@ -307,8 +307,8 @@ export default function GapPrioritizationPage() {
               }`}
             >
               {/* Card Top Row */}
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                <div className="flex items-start gap-4">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 min-w-0">
+                <div className="flex items-start gap-4 min-w-0 flex-1">
                   {/* Rank Badge */}
                   <div className="w-12 h-12 rounded-2xl bg-ink text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
                     <span className="text-[10px] font-mono text-sand/80 uppercase">
@@ -320,13 +320,13 @@ export default function GapPrioritizationPage() {
                   </div>
 
                   {/* Title & Badges */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <GapTypeBadge type={gap.gap_type} />
                       <RequirementTypeBadge type={gap.requirement_type} />
                       <ImportanceBadge importance={gap.importance} />
                     </div>
-                    <h3 className="text-lg font-bold text-ink">
+                    <h3 className="text-lg font-bold text-ink break-words">
                       {gap.canonical_name}
                     </h3>
                     <p className="text-xs text-ink-muted max-w-xl leading-relaxed">
@@ -334,17 +334,17 @@ export default function GapPrioritizationPage() {
                     </p>
 
                     {/* Authenticated Source & Assurance Row */}
-                    <div className="p-2.5 rounded-xl bg-sand/20 border border-ink/10 space-y-1.5 text-[11px] max-w-xl">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className="p-2.5 rounded-xl bg-sand/20 border border-ink/10 space-y-1.5 text-[11px] w-full max-w-xl">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
                         <span className="font-semibold text-ink flex items-center gap-1.5 shrink-0">
                           <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
                           Requirement Source:
                         </span>
-                        <span className="font-mono text-ink-muted text-[10px] truncate text-right" title={gap.requirement_source || activeRole.provenance}>
+                        <span className="font-mono text-ink-muted text-[10px] truncate text-right min-w-0" title={gap.requirement_source || activeRole.provenance}>
                           {gap.requirement_source || activeRole.provenance || `${activeRole.title} (Benchmark v2026.1)`}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="font-semibold text-ink flex items-center gap-1.5 shrink-0">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                           Assurance of Authentication:
@@ -358,9 +358,9 @@ export default function GapPrioritizationPage() {
                 </div>
 
                 {/* Score & Actions */}
-                <div className="flex md:flex-col items-center md:items-end justify-between md:justify-start gap-2 shrink-0">
-                  <div className="text-right">
-                    <span className="text-[10px] font-mono uppercase text-ink-muted block">
+                <div className="flex flex-wrap lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-2.5 w-full lg:w-auto lg:max-w-[380px] shrink-0">
+                  <div className="text-left lg:text-right">
+                    <span className="text-[10px] font-mono uppercase text-ink-muted block whitespace-nowrap">
                       Priority Score
                     </span>
                     <span className="text-xl font-mono font-black text-ink">
@@ -368,7 +368,7 @@ export default function GapPrioritizationPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-start lg:justify-end">
                     <button
                       onClick={() =>
                         setProvenanceTarget({

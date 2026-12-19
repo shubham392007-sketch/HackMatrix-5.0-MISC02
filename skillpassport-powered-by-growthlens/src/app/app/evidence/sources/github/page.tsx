@@ -1623,25 +1623,26 @@ export default function GitHubSourceFlow() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
             <div className="bg-[#FBF6DF] rounded-3xl border-[2px] border-[#1C1C1C] w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[4px_4px_0_0_#1C1C1C] overflow-hidden">
               {/* Header */}
-              <div className="p-5 border-b border-[#1C1C1C]/15 bg-[#DFE968] flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-white border border-[#1C1C1C] flex items-center justify-center">
-                    <Check className="w-4 h-4 text-[#4A7A4E] stroke-[3]" />
+              <div className="p-5 border-b border-[#1C1C1C]/15 bg-[#1A1918] text-[#FAF8F5] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-[#4A7A4E] border border-[#FAF8F5]/20 flex items-center justify-center shrink-0">
+                    <Check className="w-4 h-4 !text-white !stroke-white stroke-[3]" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#1C1C1C]">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-black text-[#FAF8F5] leading-snug">
                       Repository Synchronized & Analyzed
                     </h3>
-                    <p className="text-xs font-mono text-[#1C1C1C]/80">
+                    <p className="text-xs font-mono text-[#FAF8F5]/75 truncate">
                       {syncSuccessOutcome.repoName}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSyncSuccessOutcome(null)}
-                  className="w-7 h-7 rounded-full bg-white border border-[#1C1C1C] flex items-center justify-center text-[#1C1C1C] hover:bg-[#F6C8D6]"
+                  className="w-7 h-7 rounded-full bg-white border border-[#1C1C1C] flex items-center justify-center text-[#1A1918] hover:bg-[#F6C8D6] shrink-0 cursor-pointer"
+                  aria-label="Close summary modal"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4 !text-[#1A1918] !stroke-[#1A1918]" />
                 </button>
               </div>
 

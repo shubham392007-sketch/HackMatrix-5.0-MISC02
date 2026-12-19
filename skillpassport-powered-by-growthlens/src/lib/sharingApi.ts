@@ -990,11 +990,11 @@ export const sharingApi = {
 
     try {
 
-      res = await fetch(`${API_BASE}/messages`, { headers: authHeaders });
+      res = await fetch(`${API_BASE}/messages`, { headers: authHeaders, cache: "no-store" });
 
     } catch {
 
-      res = await fetch("/api/v1/sharing/messages", { headers: authHeaders });
+      res = await fetch("/api/v1/sharing/messages", { headers: authHeaders, cache: "no-store" });
 
     }
 
@@ -1486,11 +1486,11 @@ export const sharingApi = {
 
     try {
 
-      res = await fetch(`${API_BASE}/notifications${queryStr}`, { headers: authHeaders });
+      res = await fetch(`${API_BASE}/notifications${queryStr}`, { headers: authHeaders, cache: "no-store" });
 
     } catch {
 
-      res = await fetch(`/api/v1/sharing/notifications${queryStr}`, { headers: authHeaders });
+      res = await fetch(`/api/v1/sharing/notifications${queryStr}`, { headers: authHeaders, cache: "no-store" });
 
     }
 

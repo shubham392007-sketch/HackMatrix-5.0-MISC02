@@ -85,6 +85,7 @@ async function fetchProfileMe(token: string, method: string = "GET", body?: any)
       method,
       headers,
       body: bodyStr,
+      cache: "no-store",
     });
   } catch (err: any) {
     return new Response(
